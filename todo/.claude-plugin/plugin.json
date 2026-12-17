@@ -1,0 +1,13 @@
+{
+  "name": "project-todo",
+  "version": "0.1.0",
+  "description": "Optional project to-do and deferred-work check: a per-project to-do file shown at session start, and a Stop check that blocks setting work aside without a record.",
+  "author": {
+    "name": "Jaime Basso",
+    "url": "https://github.com/JaimeJunr"
+  },
+  "homepage": "https://github.com/JaimeJunr/thinkback",
+  "repository": "https://github.com/JaimeJunr/thinkback",
+  "license": "MIT",
+  "keywords": ["todo", "deferred-work", "hooks", "claude-code"]
+}

@@ -18,7 +18,7 @@ function countLines(content: string): number {
 }
 
 export function checkSize(root: string): { checked: number; violations: string[] } {
-  const files = ["src", "test", "mod/hooks"]
+  const files = ["src", "test", "mod/hooks", "todo/hooks"]
     .filter((directory) => existsSync(join(root, directory)))
     .flatMap((directory) => [...filesUnder(join(root, directory))])
     .sort();
@@ -36,6 +36,8 @@ export function checkSize(root: string): { checked: number; violations: string[]
 if (import.meta.main) {
   const { checked, violations } = checkSize(process.cwd());
   for (const violation of violations) console.error(violation);
-  console.log(`Size checked ${checked} files in src/, test/ and mod/hooks/. ${violations.length} violations.`);
+  console.log(
+    `Size checked ${checked} files in src/, test/, mod/hooks/ and todo/hooks/. ${violations.length} violations.`,
+  );
   process.exitCode = Number(violations.length > 0);
 }
