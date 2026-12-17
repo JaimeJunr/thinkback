@@ -49,12 +49,19 @@ const DEFERRAL_ALTERNATIVES = [
 export const DEFERRAL = new RegExp(`${WORD_START}(?:${DEFERRAL_ALTERNATIVES})${WORD_END}`, "iu");
 // Corpo da classe PY_SPACE, para entrar em [^/\s]; \p{Nd} é o \d Unicode do Python.
 const SP = S.slice(1, -1);
+// Host inteiro (notgithub.com não vale) e id do item: link pela metade não é registro.
+const LINK_START = "(?<![\\p{L}\\p{N}.-])(?:www\\.|app\\.)?";
+const ITEM_ID = "[A-Za-z0-9]";
 const RECORD_LINK = new RegExp(
-  [
-    `github\\.com/[^/${SP}]+/[^/${SP}]+/issues/\\p{Nd}+|gitlab\\.[^${SP}]*/-/issues/\\p{Nd}+`,
-    `|atlassian\\.net/browse/[A-Z][A-Z0-9]+-\\p{Nd}+|linear\\.app/[^${SP}]*/issue/`,
-    `|todoist\\.com/[^${SP}]*task/|trello\\.com/c/|to-do\\.(?:office|live)\\.com/`,
-  ].join(""),
+  `${LINK_START}(?:${[
+    `github\\.com/[^/${SP}]+/[^/${SP}]+/issues/\\p{Nd}+`,
+    `gitlab\\.[^${SP}]*/-/issues/\\p{Nd}+`,
+    `(?:[\\p{L}\\p{N}-]+\\.)*atlassian\\.net/browse/[A-Z][A-Z0-9]+-\\p{Nd}+`,
+    `linear\\.app/[^${SP}]*/issue/${ITEM_ID}`,
+    `todoist\\.com/[^${SP}]*task/${ITEM_ID}`,
+    `trello\\.com/c/${ITEM_ID}`,
+    `to-do\\.(?:office|live)\\.com/${ITEM_ID}`,
+  ].join("|")})`,
   "u",
 );
 // Casa com json.dumps(ensure_ascii), texto só ASCII: o \b do JavaScript serve.
@@ -120,18 +127,30 @@ function parseLine(line) {
 /** @param {TurnState} state @param {unknown} entry @returns {TurnState} */
 function step(state, entry) {
   if (truthy(get(entry, "isSidechain"))) return state;
-  if (isRealPrompt(entry)) return { turn: [], failed: new Map() };
   if (get(entry, "type") === "assistant") state.turn.push(entry);
   else if (get(entry, "type") === "user") for (const [id, error] of toolFailures(entry)) state.failed.set(id, error);
   return state;
 }
 
+// De trás para a frente até o último prompt: o hook roda a cada turno e o transcript só cresce.
+/** @param {readonly string[]} lines @returns {unknown[]} */
+function entriesSincePrompt(lines) {
+  /** @type {unknown[]} */
+  const tail = [];
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const parsed = parseLine(lines[index] ?? "");
+    if (parsed === undefined) continue;
+    if (isRealPrompt(parsed.entry)) break;
+    tail.push(parsed.entry);
+  }
+  return tail.reverse();
+}
+
 /** Mensagens do assistente no turno atual e, por tool_use_id, se o resultado deu erro. @param {readonly string[]} lines */
 export function currentTurn(lines) {
-  const parsed = lines.map(parseLine).filter((line) => line !== undefined);
   /** @type {TurnState} */
   const empty = { turn: [], failed: new Map() };
-  return parsed.map((line) => line.entry).reduce(step, empty);
+  return entriesSincePrompt(lines).reduce(step, empty);
 }
 
 /** @param {readonly unknown[]} turn @returns {unknown[]} */

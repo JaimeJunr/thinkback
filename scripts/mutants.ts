@@ -98,8 +98,8 @@ export const MUTANTS: readonly Mutant[] = [
   m("todo/hooks/check-deferred-work.mjs", 'truthy(get(entry, "isMeta")) ||', "", "deferred: isMeta reinicia o turno"),
   m(
     "todo/hooks/check-deferred-work.mjs",
-    "if (isRealPrompt(entry)) return",
-    "if (false) return",
+    "if (isRealPrompt(parsed.entry)) break;",
+    "",
     "deferred: turno anterior conta",
   ),
   m(
@@ -108,6 +108,8 @@ export const MUTANTS: readonly Mutant[] = [
     "",
     "deferred: link de issue não conta",
   ),
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: é o trecho literal do código a trocar.
+  m("todo/hooks/check-deferred-work.mjs", "`${LINK_START}(?:", "`(?:", "deferred: host parecido conta"),
   m("todo/hooks/py-compat.mjs", "WORD_START = `(?<!", "WORD_START = `(?<=|", "py: fronteira de palavra no início some"),
   m("todo/hooks/py-compat.mjs", "WORD_END = `(?!", "WORD_END = `(?=|", "py: fronteira de palavra no fim some"),
   m("todo/hooks/py-compat.mjs", '"[\\\\p{L}\\\\p{N}_]"', '"[A-Za-z0-9_]"', "py: \\w só ASCII"),

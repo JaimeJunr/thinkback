@@ -151,3 +151,37 @@ test("frase de adiamento de verdade dentro de bloco ou trecho de código não co
   expect(runHook([userPrompt("go"), assistantText(text)])).toBeNull();
   expect(blocks(runHook([userPrompt("go"), assistantText(text.replaceAll("`", ""))]))).toBe(true);
 });
+
+// Apontamentos da revisão do PR 20: link só conta com host certo e id; turnos antigos não são relidos.
+const NOT_A_RECORD: readonly string[] = [
+  "https://notgithub.com/o/r/issues/9",
+  "https://trello.com/c/",
+  "https://linear.app/acme/issue/",
+  "https://todoist.com/app/task/",
+  "https://to-do.office.com/",
+  "https://evilatlassian.net/browse/CAP-1",
+];
+const A_RECORD: readonly string[] = [
+  "https://github.com/o/r/issues/9",
+  "https://www.github.com/o/r/issues/9",
+  "https://gitlab.acme.com/o/r/-/issues/3",
+  "https://acme.atlassian.net/browse/CAP-1",
+  "https://linear.app/acme/issue/ENG-4",
+  "https://app.todoist.com/app/task/comprar-leite-6X",
+  "https://trello.com/c/a1B2",
+  "https://to-do.office.com/tasks/id/AAMk",
+];
+
+test.each(NOT_A_RECORD)("link sem host certo ou sem id não é registro: %s", (link: string): void => {
+  expect(blocks(runHook([userPrompt("go"), assistantText(`Fica para depois: ${link}`)]))).toBe(true);
+});
+
+test.each(A_RECORD)("link de issue ou card é registro: %s", (link: string): void => {
+  expect(runHook([userPrompt("go"), assistantText(`Fica para depois: (${link}).`)])).toBeNull();
+});
+
+test("linha de turno antigo não é lida: só o turno atual é interpretado", (): void => {
+  // Um JSON que não é objeto derrubaria a leitura se o histórico inteiro fosse percorrido.
+  const lines = ["5", JSON.stringify(userPrompt("go")), JSON.stringify(assistantText(SUSSURRO_REPORT))];
+  expect(blocks(decide({ transcript_path: writeTranscript(lines) }, box.env))).toBe(true);
+});
