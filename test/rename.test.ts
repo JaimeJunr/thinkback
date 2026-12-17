@@ -18,7 +18,7 @@ test("o pacote, o plugin e o marketplace usam o nome Thinkback", (): void => {
   expect(json("mod/.claude-plugin/plugin.json").name).toBe("thinkback-escopo");
   const marketplace = json(".claude-plugin/marketplace.json") as { name: string; plugins: { name: string }[] };
   expect(marketplace.name).toBe("thinkback");
-  expect(marketplace.plugins.map((plugin): string => plugin.name)).toEqual(["thinkback-escopo", "project-todo"]);
+  expect(marketplace.plugins.map((plugin): string => plugin.name)).toEqual(["thinkback-escopo"]);
 });
 
 test("o CLI thinkback se apresenta pelo nome novo", (): void => {

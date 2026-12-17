@@ -13,4 +13,3 @@ export function orEmpty(value: unknown): unknown;
 export function iterate(value: unknown): unknown[];
 export function pyStr(value: unknown): string;
 export function pyRepr(text: string): string;
-export function asciiJson(value: unknown): string;

@@ -40,19 +40,17 @@ Falha de qualquer hook não trava a sessão. Precisa do `node` no `PATH`. Instal
 
 Responda `y` para adicionar o marketplace e escolha o escopo de usuário.
 
-## Plugin `project-todo` (opcional)
+## To-do do projeto
 
-Separado do `thinkback-escopo` (pasta `todo/`), funciona instalado sozinho. Três hooks de comando em JavaScript puro, rodados pelo `node`:
+Vem junto no `thinkback-escopo`:
 
-- **To-do do projeto:** na abertura da sessão, o agente vê onde fica o to-do do projeto e até 10 itens abertos (`- [ ]`). O arquivo é um só por repositório, o mesmo para worktrees e subpastas, em `~/.local/share/claude-project-todo/<pasta>/todo.md` (ou em `$XDG_DATA_HOME`), fora de qualquer pasta versionada. Lembrete vai sempre para lá; tarefa vai para o tracker (issue, Jira) e só cai no to-do quando o projeto não tem um.
-- **Permissão:** Read, Write e Edit no to-do do projeto da sessão passam sem pedir permissão; qualquer outro arquivo segue a regra normal.
-- **Trabalho adiado:** no fim do turno, se o texto adia algo ("fica para depois", "next PR", "fora do escopo") sem registro no mesmo turno (issue, ticket, linha no to-do ou num backlog `.md`), o hook barra uma vez e pede o registro. A lista de tarefas da própria sessão não conta.
+- **Arquivo:** um por repositório, o mesmo para worktrees e subpastas, em `~/.local/share/claude-project-todo/<pasta>/todo.md` (ou em `$XDG_DATA_HOME`), fora de qualquer pasta versionada. Lembrete vai sempre para lá; tarefa vai para o tracker (issue, Jira) e só cai no to-do quando o projeto não tem um.
+- **`/todo`:** lista os abertos; `/todo <texto>` anota; `/todo done <n>` fecha.
+- **Ferramentas do Claude:** `list_todos`, `add_todo` e `done_todo`, sem pedir permissão.
+- **Abertura da sessão:** o agente vê onde fica o arquivo e até 10 itens abertos.
+- **Trabalho adiado:** no fim do turno, se o texto adia algo ("fica para depois", "next PR", "fora do escopo") sem registro no mesmo turno (issue, ticket, `add_todo`, linha no to-do ou num backlog `.md`), o hook barra uma vez e pede o registro.
 
-```
-/plugin install project-todo@thinkback
-```
-
-Quem tem `project-todo@communication-stack` instalado precisa desinstalá-lo antes (`/plugin uninstall project-todo@communication-stack`), senão os hooks rodam duas vezes. Os to-dos já gravados por ele são reaproveitados: o caminho e o nome da pasta são os mesmos.
+Quem tem `project-todo@communication-stack` instalado precisa desinstalá-lo (`claude plugin uninstall project-todo@communication-stack`), senão os hooks rodam duas vezes. Os to-dos já gravados por ele são reaproveitados.
 
 ## Validar
 

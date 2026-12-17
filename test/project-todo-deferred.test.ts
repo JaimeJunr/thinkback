@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Decision, decide } from "../todo/hooks/check-deferred-work.mjs";
+import { type Decision, decide } from "../mod/hooks/check-deferred-work.mjs";
 import {
   assistantText,
   assistantTool,

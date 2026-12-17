@@ -70,4 +70,3 @@ jobs:
       # O mod roda no motor do Claude Code; o teste dele não precisa de login.
       - run: bunx --bun @anthropic-ai/claude-code@${{ env.CLAUDE_CODE_VERSION }} plugin validate mod
       - run: bunx --bun @anthropic-ai/claude-code@${{ env.CLAUDE_CODE_VERSION }} plugin test mod
-      - run: bunx --bun @anthropic-ai/claude-code@${{ env.CLAUDE_CODE_VERSION }} plugin validate todo

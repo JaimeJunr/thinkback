@@ -11,7 +11,8 @@
 // Porte em JavaScript puro de project_todo.py (communication-stack); os tipos ficam em project-todo.d.mts.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,11 +21,15 @@ import { decodeStrict, get, isDict, orEmpty, PY_SPACE, pyStr, splitLines, strip,
 export const MAX_LISTED = 10;
 const OPEN_ITEM = new RegExp(`^${PY_SPACE}*- \\[ \\] `, "u");
 const FILE_TOOLS = ["Read", "Write", "Edit", "MultiEdit"];
+const TODO_TOOL = /^mcp__thinkback-escopo__(?:list_todos|add_todo|done_todo)$/u;
+// Guarda de quem é a pasta: a codificação troca todo sinal por hífen, e "foo.bar" e "foo-bar" colidem.
+const OWNER_FILE = "project-root";
 
 /** @param {string} path @param {string} status */
 function usage(path, status) {
   return (
-    `Project to-do: ${path} (${status}). Use it for work set aside for later in this project: ` +
+    `Project to-do: ${path} (${status}). Prefer the list_todos, add_todo and done_todo tools ` +
+    `(thinkback-escopo) when they are available. Use it for work set aside for later in this project: ` +
     "a reminder that is not a task always goes here; a task goes to the project's tracker " +
     "(GitHub issue, Jira ticket) and comes here only when there is none. One line per item: " +
     "`- [ ] YYYY-MM-DD <what is left> (from <PR, session or file>)`. When an item is done, " +
@@ -67,8 +72,37 @@ function dataHome(env) {
 
 /** @param {string} cwd @param {NodeJS.ProcessEnv} [env] */
 export function todoPath(cwd, env = process.env) {
-  const encoded = encodeProject(projectRoot(purePath(cwd), env));
-  return purePath(`${dataHome(env)}/claude-project-todo/${encoded}/todo.md`);
+  return `${projectFolder(projectRoot(purePath(cwd), env), env)}/todo.md`;
+}
+
+/** @param {string} folder @returns {string | undefined} */
+function ownerOf(folder) {
+  try {
+    return readFileSync(`${folder}/${OWNER_FILE}`, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+// A pasta antiga fica com o primeiro projeto que a marcar; um segundo com o mesmo nome ganha um sufixo.
+/** @param {string} root @param {NodeJS.ProcessEnv} env */
+function projectFolder(root, env) {
+  const base = purePath(`${dataHome(env)}/claude-project-todo/${encodeProject(root)}`);
+  const owner = ownerOf(base);
+  if (owner === undefined || owner === root) return base;
+  return `${base}-${createHash("sha256").update(root).digest("hex").slice(0, 8)}`;
+}
+
+/** Marca a pasta como deste projeto, se ainda não tiver dono. @param {string} cwd @param {NodeJS.ProcessEnv} env */
+export function claim(cwd, env) {
+  const root = projectRoot(purePath(cwd), env);
+  const folder = projectFolder(root, env);
+  try {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${folder}/${OWNER_FILE}`, root, { flag: "wx" });
+  } catch {
+    // já marcada, ou disco só de leitura: o to-do segue no mesmo caminho
+  }
 }
 
 /** @param {string} path @returns {string | undefined} */
@@ -83,6 +117,7 @@ function readTodo(path) {
 
 /** @param {string} cwd @param {NodeJS.ProcessEnv} env */
 export function sessionContext(cwd, env) {
+  claim(cwd, env);
   const path = todoPath(cwd, env);
   const text = readTodo(path);
   if (text === undefined) return usage(path, "no file yet; create it with the first item");
@@ -101,13 +136,28 @@ function normalized(path, env) {
   return normal.length > 1 && normal.endsWith("/") ? normal.slice(0, -1) : normal;
 }
 
+// Um symlink no to-do ou na pasta dele levaria a liberação para um arquivo protegido.
+/** @param {string} path */
+export function isLinked(path) {
+  return [path, posix.dirname(path)].some((part) => {
+    try {
+      return lstatSync(part).isSymbolicLink();
+    } catch (error) {
+      return /** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT";
+    }
+  });
+}
+
 /** PreToolUse: libera ler e gravar só o to-do do projeto desta sessão, caminho normalizado. @param {unknown} payload @param {NodeJS.ProcessEnv} env */
 export function allows(payload, env) {
-  if (!FILE_TOOLS.includes(/** @type {string} */ (get(payload, "tool_name")))) return false;
+  const tool = /** @type {string} */ (get(payload, "tool_name"));
+  // As ferramentas do plugin só mexem no to-do do projeto, e recusam symlink por conta própria.
+  if (TODO_TOOL.test(tool)) return true;
+  if (!FILE_TOOLS.includes(tool)) return false;
   const target = get(orEmpty(get(payload, "tool_input")), "file_path");
   if (!truthy(target)) return false;
   const expected = todoPath(cwdOf(payload), env);
-  return normalized(pyStr(target), env) === normalized(expected, env);
+  return normalized(pyStr(target), env) === normalized(expected, env) && !isLinked(expected);
 }
 
 // payload["cwd"]: sem a chave, ou com algo que não é caminho, o Python lança e o hook sai calado.
@@ -131,7 +181,7 @@ function isDirectory(path) {
 export function respond(mode, payload, env) {
   if (mode === "allow") {
     if (!allows(payload, env)) return null;
-    const reason = "project to-do (project-todo plugin)";
+    const reason = "project to-do (thinkback)";
     return {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",

@@ -95,12 +95,3 @@ function escapeForRepr(char) {
 export function pyRepr(text) {
   return `'${text.replace(/[\\\t\n\r]|[^\P{Z} ]|[\p{C}]/gu, escapeForRepr)}'`;
 }
-
-// json.dumps com ensure_ascii: fora do ASCII vira \uXXXX (par substituto acima do BMP, igual ao Python).
-/** @param {unknown} value */
-export function asciiJson(value) {
-  return (JSON.stringify(value) ?? "null").replace(
-    /[\u0080-\uffff]/g,
-    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
-}

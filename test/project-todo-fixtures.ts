@@ -6,7 +6,7 @@ import { join } from "node:path";
 export type Env = Readonly<Record<string, string | undefined>>;
 export type Entry = Readonly<Record<string, unknown>>;
 
-export const HOOKS_DIR: string = join(import.meta.dir, "..", "todo", "hooks");
+export const HOOKS_DIR: string = join(import.meta.dir, "..", "mod", "hooks");
 
 // Mesmo nome de pasta que o Claude Code usa em ~/.claude/projects (memória do projeto).
 export function encoded(path: string): string {

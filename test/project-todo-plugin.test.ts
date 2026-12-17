@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkPrRules } from "../scripts/check-pr-rules";
-import { HOOKS_DIR } from "./project-todo-fixtures";
 
-// Contrato do plugin opcional project-todo: o to-do do projeto e a checagem de trabalho adiado.
+// Contrato do to-do dentro do plugin principal: hooks de comando, versão e regra de PR.
 const ROOT: string = join(import.meta.dir, "..");
 // Variável que o Claude Code expande no comando do hook; montada assim para não parecer template.
 const PLUGIN_ROOT: string = ["$", "{CLAUDE_PLUGIN_ROOT}"].join("");
@@ -27,45 +26,30 @@ function commandsOf(path: string): Record<string, string[]> {
   return commands;
 }
 
-test("o plugin traz os hooks do to-do e da checagem de trabalho adiado, em node", (): void => {
-  expect(readdirSync(HOOKS_DIR).sort()).toEqual([
-    "check-deferred-work.d.mts",
-    "check-deferred-work.mjs",
-    "hooks.json",
-    "project-todo.d.mts",
-    "project-todo.mjs",
-    "py-compat.d.mts",
-    "py-compat.mjs",
-  ]);
-  expect(commandsOf("todo/hooks/hooks.json")).toEqual({
-    SessionStart: [`node "${PLUGIN_ROOT}/hooks/project-todo.mjs"`],
-    PreToolUse: [`node "${PLUGIN_ROOT}/hooks/project-todo.mjs" allow`],
+const INJECT: string = `node "${PLUGIN_ROOT}/hooks/inject-context.mjs"`;
+const TODO: string = `node "${PLUGIN_ROOT}/hooks/project-todo.mjs"`;
+
+test("o thinkback-escopo traz os hooks do to-do e da checagem de trabalho adiado", (): void => {
+  expect(commandsOf("mod/hooks/hooks.json")).toEqual({
+    SessionStart: [INJECT, TODO],
+    UserPromptSubmit: [INJECT],
+    PreToolUse: [`${TODO} allow`],
     Stop: [`node "${PLUGIN_ROOT}/hooks/check-deferred-work.mjs"`],
   });
-  const config = readJson("todo/hooks/hooks.json").hooks as Record<string, readonly HookEntry[]>;
-  expect(config.PreToolUse?.[0]?.matcher).toBe("Read|Write|Edit|MultiEdit");
+  const config = readJson("mod/hooks/hooks.json").hooks as Record<string, readonly HookEntry[]>;
+  expect(config.PreToolUse?.[0]?.matcher).toBe(
+    "Read|Write|Edit|MultiEdit|mcp__thinkback-escopo__(list_todos|add_todo|done_todo)",
+  );
 });
 
-test("o manifesto é o project-todo 0.1.0, sem hooks declarados nele", (): void => {
-  const manifest: Record<string, unknown> = readJson("todo/.claude-plugin/plugin.json");
-  expect(manifest.name).toBe("project-todo");
-  expect(manifest.version).toBe("0.1.0");
-  expect(manifest).not.toHaveProperty("hooks");
-});
-
-test("o marketplace oferece o project-todo separado do thinkback-escopo", (): void => {
+test("o marketplace continua com um plugin só, numa versão nova para o update puxar", (): void => {
   const plugins = readJson(".claude-plugin/marketplace.json").plugins as readonly Record<string, string>[];
-  expect(plugins).toContainEqual({ name: "project-todo", source: "./todo" });
-  expect(plugins).toContainEqual({ name: "thinkback-escopo", source: "./mod" });
+  expect(plugins).toEqual([{ name: "thinkback-escopo", source: "./mod" }]);
+  expect(readJson("mod/.claude-plugin/plugin.json").version).toBe("0.6.0");
 });
 
-test("o thinkback-escopo não traz a checagem de trabalho adiado", (): void => {
-  expect(commandsOf("mod/hooks/hooks.json")).not.toHaveProperty("Stop");
-  expect(readdirSync(join(ROOT, "mod", "hooks"))).not.toContain("check-deferred-work.mjs");
-});
-
-test("mudança em todo/ sem CHANGELOG reprova, teste do todo não exige", (): void => {
-  expect(checkPrRules(["todo/hooks/project-todo.mjs"])).toEqual([expect.stringContaining("CHANGELOG.md")]);
-  expect(checkPrRules(["todo/hooks/project-todo.mjs", "CHANGELOG.md"])).toEqual([]);
-  expect(checkPrRules(["todo/hooks/x.test.ts"])).toEqual([]);
+test("mudança no to-do sem CHANGELOG reprova, teste não exige", (): void => {
+  expect(checkPrRules(["mod/hooks/project-todo.mjs"])).toEqual([expect.stringContaining("CHANGELOG.md")]);
+  expect(checkPrRules(["mod/hooks/project-todo.mjs", "CHANGELOG.md"])).toEqual([]);
+  expect(checkPrRules(["mod/hooks/x.test.ts"])).toEqual([]);
 });

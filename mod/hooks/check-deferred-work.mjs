@@ -13,7 +13,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
-  asciiJson,
   decodeStrict,
   get,
   isDict,
@@ -55,7 +54,8 @@ const ITEM_ID = "[A-Za-z0-9]";
 const RECORD_LINK = new RegExp(
   `${LINK_START}(?:${[
     `github\\.com/[^/${SP}]+/[^/${SP}]+/issues/\\p{Nd}+`,
-    `gitlab\\.[^${SP}]*/-/issues/\\p{Nd}+`,
+    // gitlab.<qualquer coisa> vale (self-hosted); gitlab.com.<outro domínio> não, fora gitlab.com.br e afins.
+    `gitlab\\.(?!com\\.(?![a-z]{2}/))[A-Za-z0-9.-]+(?::\\p{Nd}+)?/(?:[^${SP}]*/)?-/issues/\\p{Nd}+`,
     `(?:[\\p{L}\\p{N}-]+\\.)*atlassian\\.net/browse/[A-Z][A-Z0-9]+-\\p{Nd}+`,
     `linear\\.app/[^${SP}]*/issue/${ITEM_ID}`,
     `todoist\\.com/[^${SP}]*task/${ITEM_ID}`,
@@ -64,8 +64,8 @@ const RECORD_LINK = new RegExp(
   ].join("|")})`,
   "u",
 );
-// Casa com json.dumps(ensure_ascii), texto só ASCII: o \b do JavaScript serve.
-const RECORD_COMMAND = /\b(?:gh|glab)\s+issue\s+create\b|\bjira\s+issue\s+create\b/;
+// Só no começo de um comando (linha, &&, ;, |, $( ), com variáveis antes): citar o comando não é criar issue.
+const RECORD_COMMAND = /(?:^|[;&|\n(])\s*(?:[A-Za-z_]\w*=[^\s;&|]*\s+)*(?:gh|glab|jira)\s+issue\s+create\b/;
 const RECORD_TOOL = new RegExp(
   `create[^\\n]?(?:jira)?[^\\n]?issue|issue[^\\n]?create|add_list_record|(?:add|create)[^\\n]?(?:task|todo|reminder|card)${WORD_END}`,
   "iu",
@@ -85,7 +85,7 @@ function reason(phrase, todo) {
     "this report or the session task list is not a record: it is gone once the PR or session " +
     "closes. Record each item now: a task goes to the project's tracker (GitHub issue, Jira " +
     "ticket; in your own repo, create the issue); with no tracker, or for a reminder that is not " +
-    `a task, add a line to the project to-do ${todo}. Cite the links or the file in the report. If ` +
+    `a task, add a line to the project to-do ${todo} (add_todo tool, when available). Cite the links or the file in the report. If ` +
     "the tracker is shared or unclear, show the ready-to-create title and body and ask where, in " +
     "the closing line. If nothing was actually set aside, finish as is."
   );
@@ -102,7 +102,8 @@ function isRealPrompt(entry) {
   if (get(entry, "type") !== "user" || truthy(get(entry, "isMeta")) || truthy(get(entry, "isSidechain"))) return false;
   const content = contentOf(entry);
   if (typeof content === "string") return true;
-  return Array.isArray(content) && content.some((block) => get(block, "type") === "text");
+  // Imagem ou documento sem texto também é prompt; só o resultado de ferramenta não abre turno.
+  return Array.isArray(content) && content.some((block) => get(block, "type") !== "tool_result");
 }
 
 /** @param {unknown} entry @returns {Map<unknown, boolean>} */
@@ -174,7 +175,7 @@ function toolRecords(block) {
   if (RECORD_TOOL.test(name)) return true;
   if (["Write", "Edit", "MultiEdit"].includes(name) && BACKLOG_FILE.test(pyStr(get(input, "file_path", ""))))
     return true;
-  return RECORD_COMMAND.test(asciiJson(input));
+  return RECORD_COMMAND.test(pyStr(get(input, "command", "")));
 }
 
 /** @param {readonly unknown[]} turn @param {Map<unknown, boolean>} failed @param {string} text */

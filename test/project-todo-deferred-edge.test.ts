@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { answer, DEFERRAL, type Decision, decide } from "../todo/hooks/check-deferred-work.mjs";
+import { answer, DEFERRAL, type Decision, decide } from "../mod/hooks/check-deferred-work.mjs";
 import {
   assistantText,
   assistantTool,
@@ -108,17 +108,6 @@ test("espaço como o \\s do Python: \\x1c e \\u3000 contam, \\ufeff não", (): v
   expect(matched("fica\ufeffpara depois")).toBeUndefined();
   const decision = runHook([userPrompt("go"), assistantText("fica\u3000para\ndepois")]);
   expect(decision?.reason).toContain("('fica\\u3000para\\ndepois')");
-});
-
-test("comando de issue depois de pontuação não ASCII não conta (JSON com ensure_ascii)", (): void => {
-  const entries = (command: string): Entry[] => [
-    userPrompt("go"),
-    assistantTool("Bash", { command }),
-    toolResult("ok"),
-    assistantText(SUSSURRO_REPORT),
-  ];
-  expect(blocks(runHook(entries("—gh issue create")))).toBe(true);
-  expect(runHook(entries("— gh issue create"))).toBeNull();
 });
 
 test("$ do Python aceita quebra de linha final no nome da ferramenta e no arquivo", (): void => {

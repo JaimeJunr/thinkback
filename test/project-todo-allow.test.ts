@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { allows, answer } from "../todo/hooks/project-todo.mjs";
+import { allows, answer } from "../mod/hooks/project-todo.mjs";
 import {
   addWorktree,
   type Env,
@@ -44,7 +44,7 @@ test("a resposta é a do PreToolUse, com o motivo", (): void => {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
         permissionDecision: "allow",
-        permissionDecisionReason: "project to-do (project-todo plugin)",
+        permissionDecisionReason: "project to-do (thinkback)",
       },
     });
   });

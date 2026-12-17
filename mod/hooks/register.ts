@@ -10,6 +10,7 @@ import {
   scopeFromIndex,
 } from "./scope-rules";
 import { registerSessionHooks } from "./session-hooks";
+import { registerTodo } from "./todo-tools";
 
 const PERSONAL_DIR: string = "~/.claude/thinkback/";
 
@@ -81,4 +82,5 @@ export const register: Register = (on) => {
   }).catch((_$, e, next) => next(e)); // falha do guarda não trava o comando; o validador ainda pega
 
   registerSessionHooks(on);
+  registerTodo(on);
 };

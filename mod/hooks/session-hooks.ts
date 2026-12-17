@@ -2,6 +2,7 @@ import type { Register } from "claude-code";
 import { type EventFields, type EventName, eventsPath, formatEvent } from "./events-rules";
 import { HAIKU_SUMMARY, projectSlug, type TranscriptMessage } from "./handoff-rules";
 import { prepareSummary, type SessionIo, writeCheckpoint } from "./session-flow";
+import { registerTodoSpecs } from "./todo-tools";
 
 type On = Parameters<Register>[0];
 type Api = Parameters<Parameters<On>[2]>[0];
@@ -62,6 +63,8 @@ export function registerSessionHooks(on: On): void {
   // (inject-context.mjs): o cc-plugin-sec-default pula o prompt.compose dos mods.
   on("session.start", async ($, e, next) => {
     const sessionId: string = await $.session.id();
+    // Sem o registro o to-do segue pelo arquivo, e a abertura continua.
+    await registerTodoSpecs($).catch((): void => undefined);
     const io: SessionIo = ioOf($, sessionId);
     await io.record("session.start", { source: e.surface ?? "headless" }).catch((): void => undefined);
     await prepareSummary(io, sessionId);

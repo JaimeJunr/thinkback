@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { answer, MAX_LISTED, respond, todoPath } from "../todo/hooks/project-todo.mjs";
+import { answer, MAX_LISTED, respond, todoPath } from "../mod/hooks/project-todo.mjs";
 import {
   addWorktree,
   type Env,
