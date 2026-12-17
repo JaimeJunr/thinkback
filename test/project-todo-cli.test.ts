@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { allows } from "../mod/hooks/project-todo.mjs";
-import { add, done, list, run } from "../mod/hooks/todo-cli.mjs";
+import { add, done, edit, list, run } from "../mod/hooks/todo-cli.mjs";
 import { HOOKS_DIR, runNode, type Sandbox, sandbox, todoFileOf } from "./project-todo-fixtures";
 
 let box: Sandbox;
@@ -32,13 +32,27 @@ test("mantém o resto do arquivo e junta linha nova mesmo sem quebra no fim", ()
   expect(list("- [x] b\n")).toBe("nenhum item aberto");
 });
 
+test("editar troca o texto e mantém a data e a origem", (): void => {
+  const before = "- [x] z\n- [ ] 2026-12-01 velho (from PR 1)\n- [ ] sem data\n";
+  expect(edit(before, "1", "novo\ntexto")).toBe("- [x] z\n- [ ] 2026-12-01 novo texto (from PR 1)\n- [ ] sem data\n");
+  expect(edit(before, "1", "novo (from PR 2)")).toContain("- [ ] 2026-12-01 novo (from PR 2)\n");
+  expect(edit(before, "2", "outro $& valor")).toContain("- [ ] outro $& valor\n");
+  expect((): string => edit(before, "3", "x")).toThrow("há 2 aberto(s)");
+  expect((): string => edit(before, "1", "  ")).toThrow("item vazio");
+});
+
+test("editar pela linha de comando grava no arquivo", (): void => {
+  run(["add", "um"], repo, box.env, "2026-12-17");
+  expect(run(["edit", "1", "dois"], repo, box.env, "")).toContain("1. 2026-12-17 dois");
+});
+
 test.each(["0", "2", "um", "", "1.5"])("número que não existe é recusado: %p", (number: string): void => {
   expect((): string => done("- [ ] a\n", number, "d")).toThrow("há 1 aberto(s)");
 });
 
 test("item vazio, ação desconhecida e symlink são recusados", (): void => {
   expect((): string => run(["add", "  "], repo, box.env, "d")).toThrow("item vazio");
-  expect((): string => run(["apagar"], repo, box.env, "d")).toThrow("use list, add ou done");
+  expect((): string => run(["apagar"], repo, box.env, "d")).toThrow("use list, add, edit ou done");
   const file: string = todoFileOf(box.home, repo);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(join(box.tmp, "alvo"), "intacto");

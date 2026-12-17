@@ -10,7 +10,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Read|Write|Edit|MultiEdit|mcp__thinkback-escopo__(list_todos|add_todo|done_todo)",
+        "matcher": "Read|Write|Edit|MultiEdit|mcp__thinkback-escopo__(list_todos|add_todo|edit_todo|done_todo)",
         "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/project-todo.mjs\" allow" }]
       }
     ],

@@ -16,23 +16,31 @@ async function runTodo($: Api, args: readonly string[]): Promise<TodoRun> {
   return { isDone, text: (isDone ? result.stdout : result.stderr).trim() };
 }
 
-/** "" lista; "add <texto>" anota; "done <n>" fecha; qualquer outro texto é anotado. */
+/** "" lista; "add <texto>" anota; "edit <n> <texto>" troca; "done <n>" fecha; qualquer outro texto é anotado. */
 export function commandArgs(typed: string): string[] {
   const [first = "", ...rest] = typed.trim().split(/\s+/);
   if (first === "" || first === "list") return ["list"];
   if (first === "done") return ["done", ...rest];
+  if (first === "edit") return ["edit", rest[0] ?? "", rest.slice(1).join(" ")];
   return ["add", first === "add" ? rest.join(" ") : typed.trim()];
 }
 
 // Chamado pelo session.start de session-hooks.ts: o motor recusa dois session.start sem matcher.
 export async function registerTodoSpecs($: Api): Promise<void> {
-  await $.command.register({ name: "todo", description: "To-do do projeto: lista, add <texto>, done <n>" });
+  await $.command.register({
+    name: "todo",
+    description: "To-do do projeto: lista, add <texto>, edit <n> <texto>, done <n>",
+  });
   await $.tool.register({
     name: "list_todos",
     description: "Lists the open items of this project's personal to-do, numbered.",
     inputSchema: { type: "object", properties: {} },
     isReadOnly: true,
   });
+  await registerWriteTools($);
+}
+
+async function registerWriteTools($: Api): Promise<void> {
   await $.tool.register({
     name: "add_todo",
     description:
@@ -41,6 +49,15 @@ export async function registerTodoSpecs($: Api): Promise<void> {
       type: "object",
       properties: { text: { type: "string", description: "What is left, and where it came from." } },
       required: ["text"],
+    },
+  });
+  await $.tool.register({
+    name: "edit_todo",
+    description: "Rewrites one open to-do item, by the number list_todos shows. Keeps its date and source.",
+    inputSchema: {
+      type: "object",
+      properties: { number: { type: "integer" }, text: { type: "string" } },
+      required: ["number", "text"],
     },
   });
   await $.tool.register({
@@ -62,5 +79,8 @@ export function registerTodo(on: On): void {
   // pergunta de permissão, o mesmo que o PreToolUse já faz para o arquivo do to-do.
   on("tool.call", { tool: "mcp__thinkback-escopo__list_todos" }, ($) => answer($, ["list"]));
   on("tool.call", { tool: "mcp__thinkback-escopo__add_todo" }, ($, e) => answer($, ["add", String(e.text)]));
+  on("tool.call", { tool: "mcp__thinkback-escopo__edit_todo" }, ($, e) =>
+    answer($, ["edit", String(e.number), String(e.text)]),
+  );
   on("tool.call", { tool: "mcp__thinkback-escopo__done_todo" }, ($, e) => answer($, ["done", String(e.number)]));
 }

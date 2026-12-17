@@ -21,14 +21,14 @@ import { decodeStrict, get, isDict, orEmpty, PY_SPACE, pyStr, splitLines, strip,
 export const MAX_LISTED = 10;
 const OPEN_ITEM = new RegExp(`^${PY_SPACE}*- \\[ \\] `, "u");
 const FILE_TOOLS = ["Read", "Write", "Edit", "MultiEdit"];
-const TODO_TOOL = /^mcp__thinkback-escopo__(?:list_todos|add_todo|done_todo)$/u;
+const TODO_TOOL = /^mcp__thinkback-escopo__(?:list_todos|add_todo|edit_todo|done_todo)$/u;
 // Guarda de quem é a pasta: a codificação troca todo sinal por hífen, e "foo.bar" e "foo-bar" colidem.
 const OWNER_FILE = "project-root";
 
 /** @param {string} path @param {string} status */
 function usage(path, status) {
   return (
-    `Project to-do: ${path} (${status}). Prefer the list_todos, add_todo and done_todo tools ` +
+    `Project to-do: ${path} (${status}). Prefer the list_todos, add_todo, edit_todo and done_todo tools ` +
     `(thinkback-escopo) when they are available. Use it for work set aside for later in this project: ` +
     "a reminder that is not a task always goes here; a task goes to the project's tracker " +
     "(GitHub issue, Jira ticket) and comes here only when there is none. One line per item: " +

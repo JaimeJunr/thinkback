@@ -38,7 +38,7 @@ test("o thinkback-escopo traz os hooks do to-do e da checagem de trabalho adiado
   });
   const config = readJson("mod/hooks/hooks.json").hooks as Record<string, readonly HookEntry[]>;
   expect(config.PreToolUse?.[0]?.matcher).toBe(
-    "Read|Write|Edit|MultiEdit|mcp__thinkback-escopo__(list_todos|add_todo|done_todo)",
+    "Read|Write|Edit|MultiEdit|mcp__thinkback-escopo__(list_todos|add_todo|edit_todo|done_todo)",
   );
 });
 

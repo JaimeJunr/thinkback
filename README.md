@@ -45,8 +45,8 @@ Responda `y` para adicionar o marketplace e escolha o escopo de usuário.
 Vem junto no `thinkback-escopo`:
 
 - **Arquivo:** um por repositório, o mesmo para worktrees e subpastas, em `~/.local/share/claude-project-todo/<pasta>/todo.md` (ou em `$XDG_DATA_HOME`), fora de qualquer pasta versionada. Lembrete vai sempre para lá; tarefa vai para o tracker (issue, Jira) e só cai no to-do quando o projeto não tem um.
-- **`/todo`:** lista os abertos; `/todo <texto>` anota; `/todo done <n>` fecha.
-- **Ferramentas do Claude:** `list_todos`, `add_todo` e `done_todo`, sem pedir permissão.
+- **`/todo`:** lista os abertos; `/todo <texto>` anota; `/todo edit <n> <texto>` troca o texto; `/todo done <n>` fecha.
+- **Ferramentas do Claude:** `list_todos`, `add_todo`, `edit_todo` e `done_todo`, sem pedir permissão.
 - **Abertura da sessão:** o agente vê onde fica o arquivo e até 10 itens abertos.
 - **Trabalho adiado:** no fim do turno, se o texto adia algo ("fica para depois", "next PR", "fora do escopo") sem registro no mesmo turno (issue, ticket, `add_todo`, linha no to-do ou num backlog `.md`), o hook barra uma vez e pede o registro.
 
