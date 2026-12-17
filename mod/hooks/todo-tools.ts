@@ -58,7 +58,9 @@ async function answer($: Api, args: readonly string[]): Promise<{ result: string
 export function registerTodo(on: On): void {
   on("command.run", { command: "todo" }, async ($, e) => ({ text: (await runTodo($, commandArgs(e.args))).text }));
 
-  on("tool.run", { tool: "mcp__thinkback-escopo__list_todos" }, ($) => answer($, ["list"]));
-  on("tool.run", { tool: "mcp__thinkback-escopo__add_todo" }, ($, e) => answer($, ["add", String(e.text)]));
-  on("tool.run", { tool: "mcp__thinkback-escopo__done_todo" }, ($, e) => answer($, ["done", String(e.number)]));
+  // tool.call, e não tool.run: o Claude Code 2.1.323 (o do CI) não tem tool.run. Responder aqui dispensa a
+  // pergunta de permissão, o mesmo que o PreToolUse já faz para o arquivo do to-do.
+  on("tool.call", { tool: "mcp__thinkback-escopo__list_todos" }, ($) => answer($, ["list"]));
+  on("tool.call", { tool: "mcp__thinkback-escopo__add_todo" }, ($, e) => answer($, ["add", String(e.text)]));
+  on("tool.call", { tool: "mcp__thinkback-escopo__done_todo" }, ($, e) => answer($, ["done", String(e.number)]));
 }
