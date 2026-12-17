@@ -1,10 +1,10 @@
 // Lista, anota e fecha itens do to-do do projeto da pasta atual. O mod não tem Node nem como importar o
 // project-todo.mjs, então o /todo e as ferramentas chamam este arquivo: a regra do caminho fica num lugar só.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { claim, isLinked, todoPath } from "./project-todo.mjs";
 import { PY_SPACE, splitLines, strip } from "./py-compat.mjs";
+import { withLock } from "./todo-lock.mjs";
 
 const OPEN_ITEM = new RegExp(`^(${PY_SPACE}*)- \\[ \\] `, "u");
 // O começo que a edição preserva (caixa e data) e a origem no fim da linha.
@@ -66,11 +66,12 @@ function rewrite(text, number, change) {
   return lines.join("\n");
 }
 
+// Arquivo novo e rename: quem lista ao mesmo tempo nunca vê o to-do pela metade.
 /** @param {string} path @param {string} text */
 function save(path, text) {
-  if (isLinked(path)) throw new Error(`${path} é um symlink: não gravo através dele`);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text);
+  const temporary = `${path}.${process.pid}.tmp`;
+  writeFileSync(temporary, text, { flag: "wx" });
+  renameSync(temporary, path);
 }
 
 /** @param {string} action @param {string} text @param {string[]} rest @param {string} today @returns {string} */
@@ -87,11 +88,14 @@ export function run(args, cwd, env, today) {
   const [action = "list", ...rest] = args;
   claim(cwd, env);
   const path = todoPath(cwd, env);
-  const text = read(path);
-  if (action === "list") return `${list(text)}\n(${path})`;
-  const next = changed(action, text, rest, today);
-  save(path, next);
-  return `${list(next)}\n(${path})`;
+  if (isLinked(path)) throw new Error(`${path} passa por um symlink: não leio nem gravo através dele`);
+  const shown = (/** @type {string} */ text) => `${list(text)}\n(${path})`;
+  if (action === "list") return shown(read(path));
+  return withLock(path, () => {
+    const next = changed(action, read(path), rest, today);
+    save(path, next);
+    return shown(next);
+  });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -11,7 +11,7 @@ e o projeto adota o [Versionamento Semântico 2.0.0](https://semver.org/lang/pt-
 
 - To-do do projeto no `thinkback-escopo` 0.6.0: porte em JavaScript puro, rodado pelo `node`, do plugin `project-todo` do communication-stack, com o mesmo arquivo em `$XDG_DATA_HOME` (ou `~/.local/share`)`/claude-project-todo/<pasta>/todo.md`. `SessionStart` mostra o caminho e até 10 itens abertos; `PreToolUse` libera só o to-do do projeto da sessão; `Stop` barra uma vez o fim de turno que adia trabalho sem registro. Quem tem `project-todo@communication-stack` precisa desinstalá-lo.
 - Comando `/todo` (listar, anotar, editar, fechar) e ferramentas `list_todos`, `add_todo`, `edit_todo` e `done_todo`, para ninguém editar o markdown à mão.
-- Diferenças do original: link só conta como registro com o host certo e o id do item (`gitlab.com.<outro>` não vale); comando de criar issue só conta quando é o comando, não quando é citado; prompt só com imagem abre um turno novo; o fim de turno lê apenas o turno atual; to-do que é symlink não é liberado nem gravado; projetos cujo nome colide (`foo.bar` e `foo-bar`) ficam em pastas separadas, com o arquivo `project-root` marcando o dono.
+- Diferenças do original: link só conta como registro com o host certo e o id do item (`gitlab.com.<outro>` não vale); comando de criar issue só conta quando é o comando, não quando é citado; prompt só com imagem abre um turno novo; o fim de turno lê apenas o turno atual; to-do que é symlink, ou que está numa pasta `claude-project-todo` que é symlink, não é lido, liberado nem gravado; duas sessões gravando ao mesmo tempo não perdem item (trava por arquivo); projetos cujo nome colide (`foo.bar` e `foo-bar`) ficam em pastas separadas, com o arquivo `project-root` marcando o dono.
 
 ### Removed
 

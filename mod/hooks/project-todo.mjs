@@ -97,6 +97,7 @@ function projectFolder(root, env) {
 export function claim(cwd, env) {
   const root = projectRoot(purePath(cwd), env);
   const folder = projectFolder(root, env);
+  if (isLinked(`${folder}/${OWNER_FILE}`)) return; // não grava através de symlink
   try {
     mkdirSync(folder, { recursive: true });
     writeFileSync(`${folder}/${OWNER_FILE}`, root, { flag: "wx" });
@@ -119,6 +120,7 @@ function readTodo(path) {
 export function sessionContext(cwd, env) {
   claim(cwd, env);
   const path = todoPath(cwd, env);
+  if (isLinked(path)) return `Project to-do: ${path} is behind a symlink, so it is not read or written.`;
   const text = readTodo(path);
   if (text === undefined) return usage(path, "no file yet; create it with the first item");
   const items = splitLines(text)
@@ -136,10 +138,12 @@ function normalized(path, env) {
   return normal.length > 1 && normal.endsWith("/") ? normal.slice(0, -1) : normal;
 }
 
-// Um symlink no to-do ou na pasta dele levaria a liberação para um arquivo protegido.
+// Um symlink no to-do, na pasta do projeto ou em claude-project-todo levaria a leitura e a gravação para
+// outro arquivo. Acima disso é configuração da pessoa (~/.local em outro disco, por exemplo) e vale.
 /** @param {string} path */
 export function isLinked(path) {
-  return [path, posix.dirname(path)].some((part) => {
+  const folder = posix.dirname(path);
+  return [path, folder, posix.dirname(folder)].some((part) => {
     try {
       return lstatSync(part).isSymbolicLink();
     } catch (error) {

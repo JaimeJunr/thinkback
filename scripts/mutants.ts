@@ -121,9 +121,17 @@ export const MUTANTS: readonly Mutant[] = [
     "true",
     "todo: pastas que colidem se misturam",
   ),
-  m("mod/hooks/todo-cli.mjs", "if (isLinked(path))", "if (false)", "todo: grava através de symlink"),
   m("mod/hooks/todo-cli.mjs", "open[Number(number) - 1]", "open[Number(number)]", "todo: fecha o item errado"),
   m("mod/hooks/check-deferred-work.mjs", '!== "tool_result"', '=== "text"', "deferred: imagem não abre turno"),
   m("mod/hooks/check-deferred-work.mjs", "(?!com\\\\.(?![a-z]{2}/))", "", "deferred: gitlab.com.outro conta"),
   m("mod/hooks/check-deferred-work.mjs", "(?:^|[;&|\\n(])", "", "deferred: citar o comando conta"),
+  m(
+    "mod/hooks/project-todo.mjs",
+    "[path, folder, posix.dirname(folder)]",
+    "[path, folder]",
+    "todo: symlink na pasta de cima",
+  ),
+  m("mod/hooks/todo-cli.mjs", "if (isLinked(path))", "if (false)", "todo: lê através de symlink"),
+  m("mod/hooks/todo-lock.mjs", "  acquire(lock, waitMs);\n", "", "todo: grava sem trava"),
+  m("mod/hooks/todo-lock.mjs", "> STALE_MS", "< STALE_MS", "todo: rouba trava viva"),
 ];
