@@ -177,6 +177,7 @@ export const MUTANTS: readonly Mutant[] = [
   ),
   m("src/adopt/plan.ts", "!have.has(line)", "true", "adopt: linha do diário já presente é repetida"),
   m("src/adopt/plan.ts", 'line.trim() !== "" &&', "", "adopt: linha vazia entra no diário"),
+  m("src/adopt/plan.ts", "!isSuperseded(content)", "true", "adopt: memória superada ganha linha no índice"),
   m("src/adopt/settings.ts", "existing === value", "false", "adopt: chave já igual vira regravação"),
   m("src/adopt/settings.ts", "...current,", "", "adopt: chaves que já existem no settings somem"),
 ];

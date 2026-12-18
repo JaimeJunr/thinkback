@@ -149,3 +149,19 @@ test("blank native log lines are not copied and a log without final newline gets
   );
   expect(change(plan, "LOG.md")).toBe("2026-11-26 | event | já tem\n2026-12-08 | event | nova\n");
 });
+
+test("a superseded native memory is copied but gets no index line, since check refuses links to superseded files", (): void => {
+  const plan: AdoptPlan = planAdopt(
+    input({
+      nativeFiles: new Map([
+        ["MEMORY.md", markedIndex("- [Velha](velha.md) — antes\n- [Nova](nova.md) — agora\n")],
+        ["velha.md", memory("velha", "type: project\nstatus: superseded\nsuperseded_by: nova")],
+        ["nova.md", memory("nova")],
+      ]),
+    }),
+  );
+  expect(plan.copies.map((item): string => item.file)).toEqual(["velha.md", "nova.md"]);
+  const domain: string = change(plan, "index-jaime.md") ?? "";
+  expect(domain).toContain("](nova.md)");
+  expect(domain).not.toContain("](velha.md)");
+});

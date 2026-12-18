@@ -65,7 +65,22 @@ function planLog(native: string, personal: string): FileChange | undefined {
   return { file: LOG, before: personal, content: `${withNewline(personal)}${added.join("\n")}\n` };
 }
 
-function planIndexes(input: AdoptInput, copied: readonly FileChange[], index: string): FileChange[] {
+function isSuperseded(content: string): boolean {
+  try {
+    const parsed: unknown = Bun.YAML.parse(splitFrontmatter(content).yaml ?? "");
+    const metadata: unknown =
+      typeof parsed === "object" && parsed !== null ? (parsed as { metadata?: unknown }).metadata : undefined;
+    return (
+      typeof metadata === "object" && metadata !== null && (metadata as { status?: unknown }).status === "superseded"
+    );
+  } catch {
+    return false;
+  }
+}
+
+// `thinkback check` recusa link do índice para memória superada: ela é copiada, mas fica sem linha.
+function planIndexes(input: AdoptInput, all: readonly FileChange[], index: string): FileChange[] {
+  const copied: readonly FileChange[] = all.filter(({ content }): boolean => !isSuperseded(content));
   if (copied.length === 0) return [];
   const nativeIndex: string = input.nativeFiles.get(MEMORY_INDEX) ?? "";
   const lines: string = copied
