@@ -91,6 +91,14 @@ thinkback status <pasta> [--thinkback <pasta-pessoal>] [--projeto <cwd>] [--days
 
 Só lê. Mostra handoffs por status e por dia, resumos entregues, chamadas ao Haiku (ok, rule, failed), candidatos sugeridos e promovidos (memórias com `origin: LOG.md`), linhas do diário por semana, memórias sem toque e o uso das 150 linhas do índice. Os números de hooks vêm do registro de eventos em `~/.claude/thinkback/eventos/` (um JSONL por sessão e por escritor, `v: 1`, sem texto de conversa). `e2e/medir.sh` roda a medição com `claude -p` real num HOME temporário; o relatório da última medição está em `MEDICAO.md`.
 
+## Adotar uma pasta
+
+```sh
+thinkback adopt <pasta> [--personal <dir>] [--index index-<nome>.md] [--apply]
+```
+
+Para quem roda muitas sessões pessoais numa mesma pasta (a pasta raiz, por exemplo) e quer que a memória automática delas caia na memória pessoal (`~/.claude/thinkback`), não na `~/.claude/projects/<pasta>/memory/`. O comando usa a chave `autoMemoryDirectory` do Claude Code, gravada em `<pasta>/.claude/settings.local.json`, e antes copia para a memória pessoal o que a nativa já tinha. Sem `--apply`, só mostra o plano. Atenção: a chave só vale quando o diretório da sessão é exatamente a pasta; sessões que o app deixa pré-aquecidas em `~/.claude/spares/...` não passam por ela (issue 23), e o Claude Code pode pedir confirmação na primeira vez, pela regra de confiança de configurações de projeto. Para desfazer, apague a chave do `settings.local.json`; os backups ficam ao lado.
+
 ## Migrar
 
 ```sh
@@ -105,7 +113,7 @@ Use `--scope personal|project|shared` para escolher o escopo de um novo destino 
 
 ## Versões
 
-As mudanças de cada versão estão no [CHANGELOG.md](CHANGELOG.md). O wrapper do repositório, `bin/thinkback`, aceita `check`, `migrate`, `upgrade` e `init`. Para ter `thinkback` no PATH, ligue o wrapper (`ln -s <repo>/bin/thinkback ~/.local/bin/thinkback`; o link antigo `hypermemory` continua funcionando como atalho) e use `thinkback upgrade <pasta>` para ver o plano e `thinkback upgrade <pasta> --apply` para criar o backup e atualizar. Também é possível usar `bun run upgrade <pasta> [--apply]`.
+As mudanças de cada versão estão no [CHANGELOG.md](CHANGELOG.md). O wrapper do repositório, `bin/thinkback`, aceita `check`, `migrate`, `upgrade`, `init`, `aging`, `status` e `adopt`. Para ter `thinkback` no PATH, ligue o wrapper (`ln -s <repo>/bin/thinkback ~/.local/bin/thinkback`; o link antigo `hypermemory` continua funcionando como atalho) e use `thinkback upgrade <pasta>` para ver o plano e `thinkback upgrade <pasta> --apply` para criar o backup e atualizar. Também é possível usar `bun run upgrade <pasta> [--apply]`.
 
 ## O que ficou de fora
 

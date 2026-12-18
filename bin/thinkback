@@ -8,7 +8,8 @@ case "${1-}" in
   init) entry=init ;;
   aging) entry=aging-cli ;;
   status) entry=report-cli ;;
-  *) echo 'usage: thinkback <check | migrate | upgrade | init | aging | status> ...' >&2; exit 1 ;;
+  adopt) entry=adopt ;;
+  *) echo 'usage: thinkback <check | migrate | upgrade | init | aging | status | adopt> ...' >&2; exit 1 ;;
 esac
 shift
 

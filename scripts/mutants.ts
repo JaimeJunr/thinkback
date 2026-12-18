@@ -168,4 +168,10 @@ export const MUTANTS: readonly Mutant[] = [
   ),
   m("mod/hooks/check-deferred-work.mjs", "tasks/id/[A-Za-z0-9_=-]+", "[A-Za-z0-9]", "deferred: lista do to-do conta"),
   m("mod/hooks/check-deferred-work.mjs", "!isNegated(text, found.index)", "true", "deferred: adiamento negado barra"),
+  m("src/adopt/plan.ts", "there === content", "true", "adopt: arquivo diferente nos dois lados é tratado como igual"),
+  m("src/adopt/plan.ts", '!== "personal"', '!== "shared"', "adopt: destino que não é pessoal é aceito"),
+  m("src/adopt/plan.ts", "!have.has(line)", "true", "adopt: linha do diário já presente é repetida"),
+  m("src/adopt/plan.ts", 'line.trim() !== "" &&', "", "adopt: linha vazia entra no diário"),
+  m("src/adopt/settings.ts", "existing === value", "false", "adopt: chave já igual vira regravação"),
+  m("src/adopt/settings.ts", "...current,", "", "adopt: chaves que já existem no settings somem"),
 ];
