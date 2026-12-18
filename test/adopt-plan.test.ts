@@ -136,3 +136,16 @@ test("a destination that is not a personal memory is refused", (): void => {
     expect(plan.problems.join("\n")).toContain("personal");
   }
 });
+
+test("blank native log lines are not copied and a log without final newline gets one before the new lines", (): void => {
+  const plan: AdoptPlan = planAdopt(
+    input({
+      personalFiles: new Map([
+        ["MEMORY.md", PERSONAL_INDEX],
+        ["LOG.md", "2026-11-26 | event | já tem"],
+      ]),
+      nativeFiles: new Map([["LOG.md", "\n2026-12-08 | event | nova\n\n"]]),
+    }),
+  );
+  expect(change(plan, "LOG.md")).toBe("2026-11-26 | event | já tem\n2026-12-08 | event | nova\n");
+});
