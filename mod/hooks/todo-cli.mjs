@@ -1,6 +1,6 @@
 // Lista, anota e fecha itens do to-do do projeto da pasta atual. O mod não tem Node nem como importar o
 // project-todo.mjs, então o /todo e as ferramentas chamam este arquivo: a regra do caminho fica num lugar só.
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { claim, isLinked, todoPath } from "./project-todo.mjs";
 import { PY_SPACE, splitLines, strip } from "./py-compat.mjs";
@@ -66,11 +66,23 @@ function rewrite(text, number, change) {
   return lines.join("\n");
 }
 
-// Arquivo novo e rename: quem lista ao mesmo tempo nunca vê o to-do pela metade.
+/** @param {string} path @returns {number | undefined} */
+function modeOf(path) {
+  try {
+    return statSync(path).mode & 0o777;
+  } catch {
+    return undefined;
+  }
+}
+
+// Arquivo novo e rename: quem lista ao mesmo tempo nunca vê o to-do pela metade. O novo nasce privado e
+// fica com a permissão do antigo (chmod 600 não vira 644); to-do sem arquivo ainda é pessoal: 600.
 /** @param {string} path @param {string} text */
 function save(path, text) {
   const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, text, { flag: "wx" });
+  const mode = modeOf(path);
+  writeFileSync(temporary, text, { flag: "wx", mode: 0o600 });
+  if (mode !== undefined) chmodSync(temporary, mode);
   renameSync(temporary, path);
 }
 

@@ -104,7 +104,7 @@ export const MUTANTS: readonly Mutant[] = [
   ),
   m(
     "mod/hooks/check-deferred-work.mjs",
-    "if (RECORD_LINK.test(text)) return true;",
+    'if (RECORD_LINK.test(text.replace(CODE, " "))) return true;',
     "",
     "deferred: link de issue não conta",
   ),
@@ -134,4 +134,29 @@ export const MUTANTS: readonly Mutant[] = [
   m("mod/hooks/todo-cli.mjs", "if (isLinked(path))", "if (false)", "todo: lê através de symlink"),
   m("mod/hooks/todo-lock.mjs", "  acquire(lock, waitMs);\n", "", "todo: grava sem trava"),
   m("mod/hooks/todo-lock.mjs", "> STALE_MS", "< STALE_MS", "todo: rouba trava viva"),
+  m(
+    "mod/hooks/check-deferred-work.mjs",
+    "(?:[A-Za-z0-9]{8}|[0-9a-f]{24})",
+    "[A-Za-z0-9]+",
+    "deferred: id curto de trello conta",
+  ),
+  m("mod/hooks/check-deferred-work.mjs", ".replace(QUOTED, '\"\"')", "", "deferred: separador entre aspas conta"),
+  m(
+    "mod/hooks/check-deferred-work.mjs",
+    'RECORD_LINK.test(text.replace(CODE, " "))',
+    "RECORD_LINK.test(text)",
+    "deferred: link em código conta",
+  ),
+  m(
+    "mod/hooks/todo-cli.mjs",
+    "if (mode !== undefined) chmodSync(temporary, mode);",
+    "",
+    "todo: perde a permissão do arquivo",
+  ),
+  m(
+    "mod/hooks/project-todo.mjs",
+    "if (!wanted.startsWith(",
+    "if (false && !wanted.startsWith(",
+    "todo: git em todo arquivo",
+  ),
 ];

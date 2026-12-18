@@ -86,7 +86,7 @@ test("passa quando usou app de to-do", (): void => {
 });
 
 test("passa quando o relatório linka um item de to-do", (): void => {
-  for (const link of ["https://app.todoist.com/app/task/abc-123", "https://trello.com/c/AbC123/9-x"]) {
+  for (const link of ["https://app.todoist.com/app/task/abc-123", "https://trello.com/c/AbC12345/9-x"]) {
     expect(runHook([userPrompt("go"), assistantText(`${SUSSURRO_REPORT}\n${link}`)])).toBeNull();
   }
 });

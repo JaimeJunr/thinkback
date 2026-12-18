@@ -157,7 +157,7 @@ const A_RECORD: readonly string[] = [
   "https://acme.atlassian.net/browse/CAP-1",
   "https://linear.app/acme/issue/ENG-4",
   "https://app.todoist.com/app/task/comprar-leite-6X",
-  "https://trello.com/c/a1B2",
+  "https://trello.com/c/a1B2c3D4",
   "https://to-do.office.com/tasks/id/AAMk",
 ];
 

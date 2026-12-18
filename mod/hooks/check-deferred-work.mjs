@@ -57,15 +57,19 @@ const RECORD_LINK = new RegExp(
     // gitlab.<qualquer coisa> vale (self-hosted); gitlab.com.<outro domínio> não, fora gitlab.com.br e afins.
     `gitlab\\.(?!com\\.(?![a-z]{2}/))[A-Za-z0-9.-]+(?::\\p{Nd}+)?/(?:[^${SP}]*/)?-/issues/\\p{Nd}+`,
     `(?:[\\p{L}\\p{N}-]+\\.)*atlassian\\.net/browse/[A-Z][A-Z0-9]+-\\p{Nd}+`,
-    `linear\\.app/[^${SP}]*/issue/${ITEM_ID}`,
+    // Linear: chave do time e número (ENG-123).
+    `linear\\.app/[^${SP}]*/issue/[A-Za-z][A-Za-z0-9]*-\\p{Nd}+`,
     `todoist\\.com/[^${SP}]*task/${ITEM_ID}`,
-    `trello\\.com/c/${ITEM_ID}`,
+    // Trello: link curto de 8 caracteres, ou o id completo de 24 hexadecimais.
+    `trello\\.com/c/(?:[A-Za-z0-9]{8}|[0-9a-f]{24})(?![A-Za-z0-9])`,
     `to-do\\.(?:office|live)\\.com/${ITEM_ID}`,
   ].join("|")})`,
   "u",
 );
 // Só no começo de um comando (linha, &&, ;, |, $( ), com variáveis antes): citar o comando não é criar issue.
 const RECORD_COMMAND = /(?:^|[;&|\n(])\s*(?:[A-Za-z_]\w*=[^\s;&|]*\s+)*(?:gh|glab|jira)\s+issue\s+create\b/;
+// Texto entre aspas some antes de procurar o comando: "echo 'a; gh issue create'" só executa o echo.
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/gu;
 const RECORD_TOOL = new RegExp(
   `create[^\\n]?(?:jira)?[^\\n]?issue|issue[^\\n]?create|add_list_record|(?:add|create)[^\\n]?(?:task|todo|reminder|card)${WORD_END}`,
   "iu",
@@ -175,12 +179,13 @@ function toolRecords(block) {
   if (RECORD_TOOL.test(name)) return true;
   if (["Write", "Edit", "MultiEdit"].includes(name) && BACKLOG_FILE.test(pyStr(get(input, "file_path", ""))))
     return true;
-  return RECORD_COMMAND.test(pyStr(get(input, "command", "")));
+  return RECORD_COMMAND.test(pyStr(get(input, "command", "")).replace(QUOTED, '""'));
 }
 
 /** @param {readonly unknown[]} turn @param {Map<unknown, boolean>} failed @param {string} text */
 function turnRecords(turn, failed, text) {
-  if (RECORD_LINK.test(text)) return true;
+  // Link de exemplo em código não é registro: o mesmo recorte que decide() faz para achar o adiamento.
+  if (RECORD_LINK.test(text.replace(CODE, " "))) return true;
   // Só conta a chamada que voltou sem erro: escrita negada ou comando que falhou não registrou nada.
   return blocksOf(turn).some(
     (block) => get(block, "type") === "tool_use" && failed.get(get(block, "id", "")) === false && toolRecords(block),

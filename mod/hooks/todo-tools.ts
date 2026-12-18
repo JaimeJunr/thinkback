@@ -9,11 +9,15 @@ interface TodoRun {
   readonly text: string;
 }
 
+const TRUNCATED =
+  "[saída cortada: o to-do é grande demais para mostrar inteiro; os últimos itens abertos ficaram de fora]";
+
 async function runTodo($: Api, args: readonly string[]): Promise<TodoRun> {
   const argv: string[] = ["node", `${$.plugin.root}/hooks/todo-cli.mjs`, ...args];
   const result = await $.process.run(argv, { cwd: await $.session.cwd() });
   const isDone: boolean = result.exitCode === 0;
-  return { isDone, text: (isDone ? result.stdout : result.stderr).trim() };
+  const cut: string = isDone && result.isStdoutTruncated ? `\n${TRUNCATED}` : "";
+  return { isDone, text: `${(isDone ? result.stdout : result.stderr).trim()}${cut}` };
 }
 
 /** "" lista; "add <texto>" anota; "edit <n> <texto>" troca; "done <n>" fecha; qualquer outro texto é anotado. */

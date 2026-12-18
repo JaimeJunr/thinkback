@@ -56,3 +56,14 @@ test("a ferramenta edit_todo passa o número e o texto", async ($, on) => {
   await $.tool.call({ tool: "mcp__thinkback-escopo__edit_todo", number: 1, text: "y" });
   expect(argv).toEqual([["edit", "1", "y"]]);
 });
+
+test("saída cortada de um to-do grande avisa em vez de parecer completa", async ($, on) => {
+  on("process.run", () => ({
+    value: { exitCode: 0, stdout: "1. a\n", stderr: "", isStdoutTruncated: true, isStderrTruncated: false },
+  }));
+  on("session.cwd", () => ({ value: "/repo" }));
+  const typed = await $.command.run({ command: "todo", args: "" } as Parameters<typeof $.command.run>[0]);
+  expect(typed.text).toContain("cortada");
+  const tool = await $.tool.call({ tool: "mcp__thinkback-escopo__list_todos" });
+  expect(JSON.stringify(tool)).toContain("cortada");
+});

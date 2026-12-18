@@ -160,8 +160,11 @@ export function allows(payload, env) {
   if (!FILE_TOOLS.includes(tool)) return false;
   const target = get(orEmpty(get(payload, "tool_input")), "file_path");
   if (!truthy(target)) return false;
+  const wanted = normalized(pyStr(target), env);
+  // Antes de procurar o projeto (um git por chamada): fora da pasta dos to-dos, não é o to-do de ninguém.
+  if (!wanted.startsWith(`${normalized(dataHome(env), env).replace(/\/$/, "")}/claude-project-todo/`)) return false;
   const expected = todoPath(cwdOf(payload), env);
-  return normalized(pyStr(target), env) === normalized(expected, env) && !isLinked(expected);
+  return wanted === normalized(expected, env) && !isLinked(expected);
 }
 
 // payload["cwd"]: sem a chave, ou com algo que não é caminho, o Python lança e o hook sai calado.
