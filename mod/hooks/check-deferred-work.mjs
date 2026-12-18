@@ -12,6 +12,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isNegated } from "./deferral-negation.mjs";
 import {
   decodeStrict,
   get,
@@ -51,18 +52,21 @@ const SP = S.slice(1, -1);
 // Host inteiro (notgithub.com não vale) e id do item: link pela metade não é registro.
 const LINK_START = "(?<![\\p{L}\\p{N}.-])(?:www\\.|app\\.)?";
 const ITEM_ID = "[A-Za-z0-9]";
+// Depois do número, nada que o cole a letras ou dígitos: "issues/9fake" não é a issue 9.
+const ID_END = "(?![\\p{L}\\p{N}])";
 const RECORD_LINK = new RegExp(
   `${LINK_START}(?:${[
-    `github\\.com/[^/${SP}]+/[^/${SP}]+/issues/\\p{Nd}+`,
+    `github\\.com/[^/${SP}]+/[^/${SP}]+/issues/\\p{Nd}+${ID_END}`,
     // gitlab.<qualquer coisa> vale (self-hosted); gitlab.com.<outro domínio> não, fora gitlab.com.br e afins.
-    `gitlab\\.(?!com\\.(?![a-z]{2}/))[A-Za-z0-9.-]+(?::\\p{Nd}+)?/(?:[^${SP}]*/)?-/issues/\\p{Nd}+`,
-    `(?:[\\p{L}\\p{N}-]+\\.)*atlassian\\.net/browse/[A-Z][A-Z0-9]+-\\p{Nd}+`,
+    `gitlab\\.(?!com\\.(?![a-z]{2}/))[A-Za-z0-9.-]+(?::\\p{Nd}+)?/(?:[^${SP}]*/)?-/issues/\\p{Nd}+${ID_END}`,
+    `(?:[\\p{L}\\p{N}-]+\\.)*atlassian\\.net/browse/[A-Z][A-Z0-9]+-\\p{Nd}+${ID_END}`,
     // Linear: chave do time e número (ENG-123).
     `linear\\.app/[^${SP}]*/issue/[A-Za-z][A-Za-z0-9]*-\\p{Nd}+`,
     `todoist\\.com/[^${SP}]*task/${ITEM_ID}`,
     // Trello: link curto de 8 caracteres, ou o id completo de 24 hexadecimais.
     `trello\\.com/c/(?:[A-Za-z0-9]{8}|[0-9a-f]{24})(?![A-Za-z0-9])`,
-    `to-do\\.(?:office|live)\\.com/${ITEM_ID}`,
+    // Microsoft To Do: só a rota de uma tarefa (/tasks/id/<id>) é registro; /tasks e /tasks/inbox não.
+    `to-do\\.(?:office|live)\\.com/tasks/id/[A-Za-z0-9_=-]+`,
   ].join("|")})`,
   "u",
 );
@@ -70,6 +74,8 @@ const RECORD_LINK = new RegExp(
 const RECORD_COMMAND = /(?:^|[;&|\n(])\s*(?:[A-Za-z_]\w*=[^\s;&|]*\s+)*(?:gh|glab|jira)\s+issue\s+create\b/;
 // Texto entre aspas some antes de procurar o comando: "echo 'a; gh issue create'" só executa o echo.
 const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/gu;
+// "echo a\; gh issue create": o separador com barra invertida é argumento do echo.
+const ESCAPED = /\\[\s\S]/gu;
 const RECORD_TOOL = new RegExp(
   `create[^\\n]?(?:jira)?[^\\n]?issue|issue[^\\n]?create|add_list_record|(?:add|create)[^\\n]?(?:task|todo|reminder|card)${WORD_END}`,
   "iu",
@@ -80,6 +86,12 @@ const SESSION_TOOL = /^(?:TodoWrite|TaskCreate|TaskUpdate)\n?$|^mcp__ccd_/u;
 const BACKLOG_FILE = /(?:backlog|todo)[^/]*\.md\n?$/iu;
 const PR_COMMAND = new RegExp(`${WORD_START}gh${S}+pr${S}+(?:create|edit|comment)${WORD_END}`, "u");
 const CODE = /```[\s\S]*?```|`[^`\n]*`/gu;
+
+/** O primeiro adiamento que o texto afirma, ou null. @param {string} text */
+export function assertedDeferral(text) {
+  const all = new RegExp(DEFERRAL.source, "giu");
+  return [...text.matchAll(all)].find((found) => !isNegated(text, found.index)) ?? null;
+}
 
 /** @param {string} phrase @param {string} todo */
 function reason(phrase, todo) {
@@ -179,7 +191,11 @@ function toolRecords(block) {
   if (RECORD_TOOL.test(name)) return true;
   if (["Write", "Edit", "MultiEdit"].includes(name) && BACKLOG_FILE.test(pyStr(get(input, "file_path", ""))))
     return true;
-  return RECORD_COMMAND.test(pyStr(get(input, "command", "")).replace(QUOTED, '""'));
+  return RECORD_COMMAND.test(
+    pyStr(get(input, "command", ""))
+      .replace(ESCAPED, " ")
+      .replace(QUOTED, '""'),
+  );
 }
 
 /** @param {readonly unknown[]} turn @param {Map<unknown, boolean>} failed @param {string} text */
@@ -247,7 +263,7 @@ export function decide(payload, env = process.env) {
   // stop_hook_active: o hook já barrou uma vez neste fim de turno; barrar de novo vira loop.
   if (truthy(get(payload, "stop_hook_active"))) return null;
   const { turn, failed, text } = readTurn(payload);
-  const found = DEFERRAL.exec(text.replace(CODE, " "));
+  const found = assertedDeferral(text.replace(CODE, " "));
   if (!found || turnRecords(turn, failed, text)) return null;
   return { decision: "block", reason: reason(found[0], todoOf(payload, env)) };
 }

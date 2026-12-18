@@ -159,4 +159,13 @@ export const MUTANTS: readonly Mutant[] = [
     "if (false && !wanted.startsWith(",
     "todo: git em todo arquivo",
   ),
+  m("mod/hooks/check-deferred-work.mjs", '.replace(ESCAPED, " ")', "", "deferred: separador escapado conta"),
+  m(
+    "mod/hooks/check-deferred-work.mjs",
+    'const ID_END = "(?![\\\\p{L}\\\\p{N}])";',
+    'const ID_END = "";',
+    "deferred: id com lixo conta",
+  ),
+  m("mod/hooks/check-deferred-work.mjs", "tasks/id/[A-Za-z0-9_=-]+", "[A-Za-z0-9]", "deferred: lista do to-do conta"),
+  m("mod/hooks/check-deferred-work.mjs", "!isNegated(text, found.index)", "true", "deferred: adiamento negado barra"),
 ];

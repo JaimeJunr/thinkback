@@ -107,3 +107,53 @@ test("arquivo que não é o to-do é recusado sem chamar o git", (): void => {
   expect(allows({ cwd: repo, tool_name: "Read", tool_input: { file_path: todo } }, env)).toBe(true);
   expect(existsSync(marker)).toBe(true);
 });
+
+test.each([
+  ["https://github.com/o/r/issues/9fake", true],
+  ["https://github.com/o/r/issues/99x", true],
+  ["https://gitlab.acme.io/o/r/-/issues/9fake", true],
+  ["https://acme.atlassian.net/browse/CAP-1fake", true],
+  ["https://github.com/o/r/issues/9#issuecomment-1", false],
+  ["https://github.com/o/r/issues/9?x=1", false],
+  ["https://acme.atlassian.net/browse/CAP-12/", false],
+])("fim do id no link de issue: %s", (link: string, isBlocked: boolean): void => {
+  expect(blocked(deferredWith(link))).toBe(isBlocked);
+});
+
+test.each([
+  ["https://to-do.office.com/tasks", true],
+  ["https://to-do.office.com/tasks/inbox", true],
+  ["https://to-do.office.com/tasks/id/AAMkAD123/details", false],
+])("link do Microsoft To Do precisa ser de uma tarefa: %s", (link: string, isBlocked: boolean): void => {
+  expect(blocked(deferredWith(link))).toBe(isBlocked);
+});
+
+test.each(["echo foo\\; gh issue create --title x", "echo a \\&\\& gh issue create -t x", "echo a\\|gh issue create"])(
+  "separador com barra invertida é argumento, não comando: %s",
+  (command: string): void => {
+    expect(blocked(ranCommand(command))).toBe(true);
+  },
+);
+
+function says(text: string): boolean {
+  return blocked([userPrompt("go"), assistantText(text)]);
+}
+
+test.each([
+  "No follow-up PR is needed; all tests passed.",
+  "There is no need for a follow-up PR.",
+  "Não precisa de PR separado, tudo foi feito.",
+  "Nothing is left for later.",
+  "Sem PR futuro: o escopo coube neste.",
+])("frase que nega o adiamento não barra: %s", (text: string): void => {
+  expect(says(text)).toBe(false);
+});
+
+test.each([
+  "Tests pass. Follow-up PR for the rest.",
+  "Não consegui terminar, fica para depois.",
+  "I did not test it; next PR handles the rest.",
+  "Fica para depois a migração.",
+])("frase que afirma o adiamento segue barrando: %s", (text: string): void => {
+  expect(says(text)).toBe(true);
+});
